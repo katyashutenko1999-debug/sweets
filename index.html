@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Candy Shop App</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 850px;
+            background-color: #f6f5fb;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER & CURVE --- */
+        .header-container {
+            position: relative;
+            z-index: 10;
+            background-color: #7b2cbf;
+            padding: 40px 20px 15px;
+        }
+
+        .header-curve {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background-color: #7b2cbf;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            z-index: 1; /* Кривая лежит позади карточек */
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 11;
+        }
+
+        .search-bar {
+            background: #fff;
+            border-radius: 20px;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            margin-right: 15px;
+            color: #888;
+            font-size: 14px;
+        }
+
+        .search-bar svg {
+            width: 16px;
+            height: 16px;
+            margin-right: 10px;
+            fill: #888;
+        }
+
+        .cart-icon-wrapper {
+            position: relative;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .cart-icon-wrapper svg {
+            width: 28px;
+            height: 28px;
+            fill: #fff;
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: 0px;
+            right: 0px;
+            background-color: #ff3b30;
+            color: white;
+            font-size: 11px;
+            font-weight: 800;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #7b2cbf;
+            opacity: 0;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        /* --- MAIN CONTENT & GRID --- */
+        .main-content {
+            position: relative;
+            z-index: 5; /* Карточки выше кривой, но ниже шапки */
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px 15px 100px; /* Отступы для прокрутки */
+        }
+
+        /* Скрываем скроллбар для красоты */
+        .main-content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            border: 1px solid #e9e4f5;
+            box-shadow: 0 4px 10px rgba(123, 44, 191, 0.05);
+        }
+
+        .card-img-container {
+            height: 90px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            text-align: left;
+            width: 100%;
+            margin-bottom: 5px;
+            line-height: 1.2;
+        }
+
+        .add-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background-color: #7b2cbf;
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(123, 44, 191, 0.4);
+            transition: transform 0.1s;
+        }
+
+        .add-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* --- FLYING ANIMATION CLONE --- */
+        .flying-item {
+            position: fixed;
+            z-index: 1000;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+            object-fit: contain;
+        }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: #fff;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 20;
+        }
+        
+        .bottom-nav::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40%;
+            height: 4px;
+            background: #7b2cbf;
+            border-radius: 4px;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            fill: #ccc;
+        }
+
+        .nav-icon.active {
+            fill: #e81c62;
+        }
+
+        /* --- CART MODAL --- */
+        .cart-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .cart-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .cart-content {
+            background: #fff;
+            height: 85%;
+            border-top-left-radius: 25px;
+            border-top-right-radius: 25px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .cart-modal.show .cart-content {
+            transform: translateY(0);
+        }
+
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .cart-header h2 {
+            font-size: 20px;
+            color: #333;
+        }
+
+        .close-cart {
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .cart-items-list {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cart-item img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            margin-right: 15px;
+        }
+
+        .cart-item-info {
+            flex-grow: 1;
+        }
+
+        .cart-item-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .cart-item-controls {
+            display: flex;
+            align-items: center;
+            background: #f5f5f5;
+            border-radius: 15px;
+            padding: 2px 8px;
+            margin-right: 15px;
+        }
+
+        .cart-item-controls span {
+            margin: 0 10px;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .read-more-btn {
+            background: #7b2cbf;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 18px;
+            font-size: 16px;
+            font-weight: 800;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* --- SUCCESS OVERLAY (CHECKMARK) --- */
+        .success-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 200;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .success-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .success-box {
+            width: 180px;
+            height: 180px;
+            background: #fff;
+            border-radius: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: scale(0.5);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .success-overlay.show .success-box {
+            transform: scale(1);
+        }
+
+        .checkmark {
+            width: 50px;
+            height: 50px;
+            fill: #ff4081; 
+            z-index: 2;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(#ffeb3b 15%, transparent 16%),
+                              radial-gradient(#00bcd4 15%, transparent 16%),
+                              radial-gradient(#4caf50 15%, transparent 16%),
+                              radial-gradient(#ff5722 15%, transparent 16%);
+            background-size: 10px 10px;
+            background-position: 10% 20%, 80% 30%, 30% 80%, 70% 70%;
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .success-overlay.show .confetti {
+            animation: pop 0.6s ease-out forwards;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* --- TRUCK SCREEN --- */
+        .truck-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #f6f5fb;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        .truck-screen.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .truck-container {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .truck {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%) translateX(-150px);
+            width: 120px;
+        }
+
+        .truck-screen.show .truck {
+            animation: driveTruck 3s linear forwards;
+        }
+
+        @keyframes driveTruck {
+            0% { transform: translateY(-50%) translateX(-150px); }
+            40% { transform: translateY(-50%) translateX(140px); } 
+            60% { transform: translateY(-50%) translateX(140px); }
+            100% { transform: translateY(-50%) translateX(450px); } 
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+    
+    <div class="header-container">
+        <div class="top-bar">
+            <div class="search-bar">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                Search for candy...
+            </div>
+            <div class="cart-icon-wrapper" id="cartBtn" onclick="openCart()">
+                <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                <div class="cart-badge" id="cartBadge">0</div>
+            </div>
+        </div>
+        <div class="header-curve"></div>
+    </div>
+
+    <div class="main-content">
+        <div class="grid" id="productGrid">
+            </div>
+    </div>
+
+    <div class="bottom-nav">
+        <svg class="nav-icon active" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+    </div>
+
+    <div class="cart-modal" id="cartModal">
+        <div class="cart-content">
+            <div class="cart-header">
+                <h2>My Cart</h2>
+                <div class="close-cart" onclick="closeCart()">✕</div>
+            </div>
+            <div class="cart-items-list" id="cartItemsList">
+                </div>
+            <button class="read-more-btn" onclick="checkout()">Read More</button>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successModal">
+        <div class="success-box">
+            <div class="confetti"></div>
+            <svg class="checkmark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </div>
+    </div>
+
+    <div class="truck-screen" id="truckScreen">
+        <div class="truck-container">
+            <svg class="truck" viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+                <g>
+                    <path style="fill:#F2F2F2; stroke:#000; stroke-width:15;" d="M30 180 h220 v170 H30 z"/>
+                    <path style="fill:#F8B854; stroke:#000; stroke-width:15;" d="M250 230 h80 l40 40 v80 h-120 z"/>
+                    <path style="fill:#FFF; stroke:#000; stroke-width:10;" d="M270 245 h50 l20 20 v20 h-70 z"/>
+                    <circle style="fill:#333; stroke:#000; stroke-width:10;" cx="100" cy="350" r="30"/>
+                    <circle style="fill:#333; stroke:#000; stroke-width:10;" cx="330" cy="350" r="30"/>
+                    <circle style="fill:#999;" cx="100" cy="350" r="12"/>
+                    <circle style="fill:#999;" cx="330" cy="350" r="12"/>
+                    <path style="fill:#E29A76; stroke:#000; stroke-width:10;" d="M110 230 h70 v50 h-70 z"/>
+                    <line x1="30" y1="230" x2="80" y2="230" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="10" y1="260" x2="90" y2="260" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="40" y1="290" x2="70" y2="290" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+                </g>
+            </svg>
+        </div>
+        <div class="bottom-nav">
+            <svg class="nav-icon active" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const products = [
+        { id: 1, name: "Haribo Dragibus", img: "https://slastic.com/content/images/23/418x531l50nn0/74249886800574.png" },
+        { id: 2, name: "Oreo Biscuits", img: "https://pngimg.com/d/oreo_PNG24.png" },
+        { id: 3, name: "KitKat 4-Fingers", img: "https://free-png.ru/wp-content/uploads/2022/06/free-png.ru-510.png" },
+        { id: 4, name: "Milka Choco", img: "https://png.klev.club/uploads/posts/2024-05/png-klev-club-edip-p-milka-shokolad-png-2.png" },
+        { id: 5, name: "M&M's Crispy", img: "https://imgpng.ru/d/m_m_PNG33.png" },
+        { id: 6, name: "Oreo Double", img: "https://pngimg.com/d/oreo_PNG24.png" },
+        { id: 7, name: "Milka Minis", img: "https://png.klev.club/uploads/posts/2024-05/png-klev-club-edip-p-milka-shokolad-png-2.png" },
+        { id: 8, name: "KitKat Chunky", img: "https://free-png.ru/wp-content/uploads/2022/06/free-png.ru-510.png" }
+    ];
+
+    let cart = {}; 
+    let totalItems = 0;
+
+    const grid = document.getElementById('productGrid');
+    products.forEach(product => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="card-img-container">
+                <img src="${product.img}" id="img-${product.id}">
+            </div>
+            <div class="card-title">${product.name}</div>
+            <button class="add-btn" onclick="addToCart(event, ${product.id})">+</button>
+        `;
+        grid.appendChild(card);
+    });
+
+    function addToCart(event, id) {
+        cart[id] = (cart[id] || 0) + 1;
+        totalItems++;
+        
+        const btn = event.target;
+        const imgElement = document.getElementById(`img-${id}`);
+        const cartIcon = document.getElementById('cartBtn');
+
+        const startRect = imgElement.getBoundingClientRect();
+        const endRect = cartIcon.getBoundingClientRect();
+
+        const clone = imgElement.cloneNode(true);
+        clone.className = 'flying-item';
+        
+        clone.style.width = startRect.width + 'px';
+        clone.style.height = startRect.height + 'px';
+        clone.style.left = startRect.left + 'px';
+        clone.style.top = startRect.top + 'px';
+        document.body.appendChild(clone);
+
+        requestAnimationFrame(() => {
+            clone.style.left = (endRect.left + endRect.width / 2 - 10) + 'px';
+            clone.style.top = (endRect.top + endRect.height / 2 - 10) + 'px';
+            clone.style.width = '20px';
+            clone.style.height = '20px';
+            clone.style.opacity = '0.3';
+        });
+
+        setTimeout(() => {
+            clone.remove();
+            updateBadge();
+            cartIcon.style.transform = 'scale(1.2)';
+            setTimeout(() => cartIcon.style.transform = 'scale(1)', 150);
+        }, 600);
+    }
+
+    function updateBadge() {
+        const badge = document.getElementById('cartBadge');
+        if (totalItems > 0) {
+            badge.innerText = totalItems;
+            badge.style.opacity = '1';
+            badge.style.transform = 'scale(1.2)';
+            setTimeout(() => badge.style.transform = 'scale(1)', 200);
+        } else {
+            badge.style.opacity = '0';
+        }
+    }
+
+    function openCart() {
+        if (totalItems === 0) return; 
+
+        const list = document.getElementById('cartItemsList');
+        list.innerHTML = '';
+
+        Object.keys(cart).forEach(id => {
+            if (cart[id] > 0) {
+                const product = products.find(p => p.id == id);
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <img src="${product.img}">
+                        <div class="cart-item-info">
+                            <div class="cart-item-title">${product.name}</div>
+                        </div>
+                        <div class="cart-item-controls">
+                            <span style="color:#aaa">-</span>
+                            <span>${cart[id]}</span>
+                            <span style="color:#aaa">+</span>
+                        </div>
+                        <svg width="20" height="20" fill="#bbb" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById('cartModal').classList.add('show');
+    }
+
+    function closeCart() {
+        document.getElementById('cartModal').classList.remove('show');
+    }
+
+    function checkout() {
+        closeCart();
+
+        const successModal = document.getElementById('successModal');
+        successModal.classList.add('show');
+
+        setTimeout(() => {
+            successModal.classList.remove('show');
+            document.getElementById('truckScreen').classList.add('show');
+
+            setTimeout(() => {
+                alert("Редирект на ваш оффер!");
+                // window.location.href = "ССЫЛКА_НА_ОФФЕР";
+            }, 3000); 
+
+        }, 1500);
+    }
+</script>
+
+</body>
+</html>
